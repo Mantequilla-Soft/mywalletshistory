@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hive Wallet History - Tax Helper</title>
+    <link rel="icon" type="image/png" href="/assets/appicon.png">
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            color: #fff;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        header h1 {
+            font-size: 2.5em;
+            color: #e94560;
+            margin-bottom: 10px;
+        }
+
+        header p {
+            color: #a0a0a0;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #e94560;
+            font-weight: 500;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+            font-size: 16px;
+        }
+
+        .form-group select option {
+            background: #1a1a2e;
+            color: #fff;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #e94560;
+        }
+
+        .form-group input::placeholder {
+            color: #666;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        button {
+            background: #e94560;
+            color: #fff;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.3s;
+        }
+
+        button:hover {
+            background: #ff6b6b;
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        .results {
+            display: none;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .totals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .total-box {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .total-box .value {
+            font-size: 1.8em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .total-box .label {
+            color: #a0a0a0;
+            font-size: 0.9em;
+        }
+
+        .total-box.inflow .value {
+            color: #4ade80;
+        }
+
+        .total-box.outflow .value {
+            color: #f87171;
+        }
+
+        .total-box.net .value {
+            color: #60a5fa;
+        }
+
+        .yearly-breakdown h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        th {
+            color: #e94560;
+            font-weight: 600;
+        }
+
+        .positive {
+            color: #4ade80;
+        }
+
+        .negative {
+            color: #f87171;
+        }
+
+        .transactions-section {
+            margin-top: 20px;
+        }
+
+        .transactions-section h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+        }
+
+        .transaction-table {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .transaction-table table {
+            font-size: 0.9em;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #e94560;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: rgba(248, 113, 113, 0.2);
+            border: 1px solid #f87171;
+            padding: 15px;
+            border-radius: 8px;
+            color: #f87171;
+        }
+
+        .memo {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            font-weight: 500;
+        }
+
+        .tag.inflow {
+            background: rgba(74, 222, 128, 0.2);
+            color: #4ade80;
+        }
+
+        .tag.outflow {
+            background: rgba(248, 113, 113, 0.2);
+            color: #f87171;
+        }
+
+        .export-btn {
+            background: #0f3460;
+            margin-top: 15px;
+            display: inline-block;
+            width: auto;
+            padding: 10px 20px;
+        }
+
+        .export-btn:hover {
+            background: #1a4a7a;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .section-header h3 {
+            margin: 0;
+        }
+
+        .logo {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 15px;
+            border-radius: 15px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 30px 20px;
+            margin-top: 40px;
+            color: #a0a0a0;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        footer a {
+            color: #e94560;
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <img src="/assets/appicon.png" alt="Logo" class="logo">
+            <h1>Hive Wallet History</h1>
+            <p>Tax helper tool - Analyze your HIVE/HBD transfers</p>
+        </header>
+
+        <div class="card">
+            <form id="queryForm">
+                <div class="form-group">
+                    <label for="username">Hive Username</label>
+                    <input type="text" id="username" placeholder="Enter username (without @)" required>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="startDate">Start Date</label>
+                        <input type="date" id="startDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="endDate">End Date</label>
+                        <input type="date" id="endDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="currency">Currency</label>
+                        <select id="currency" required>
+                            <option value="HIVE">HIVE</option>
+                            <option value="HBD">HBD</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" id="submitBtn">Analyze Wallet</button>
+            </form>
+        </div>
+
+        <div class="loading card" id="loading" style="display: none;">
+            <div class="spinner"></div>
+            <p id="loadingText">Connecting to Hive blockchain...</p>
+            <div class="progress-stats" id="progressStats" style="margin-top: 15px; display: none;">
+                <div style="display: flex; justify-content: center; gap: 30px;">
+                    <div><strong id="opsScanned">0</strong> <span style="color: #a0a0a0;">operations scanned</span></div>
+                    <div><strong id="txFound">0</strong> <span style="color: #a0a0a0;">transfers found</span></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results" id="results">
+            <div class="card">
+                <h3 style="color: #e94560; margin-bottom: 15px;">📊 Summary for <span id="resultUsername"></span></h3>
+                <p style="color: #a0a0a0; margin-bottom: 20px;" id="resultDateRange"></p>
+                
+                <div class="totals-grid">
+                    <div class="total-box inflow">
+                        <div class="value" id="totalInflow">0</div>
+                        <div class="label">Total Inflow</div>
+                    </div>
+                    <div class="total-box outflow">
+                        <div class="value" id="totalOutflow">0</div>
+                        <div class="label">Total Outflow</div>
+                    </div>
+                    <div class="total-box net">
+                        <div class="value" id="netFlow">0</div>
+                        <div class="label">Net Flow</div>
+                    </div>
+                    <div class="total-box">
+                        <div class="value" id="txCount">0</div>
+                        <div class="label">Transactions</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card yearly-breakdown" id="yearlySection" style="display: none;">
+                <h3>📅 Yearly Breakdown</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Year</th>
+                            <th>Inflow</th>
+                            <th>Outflow</th>
+                            <th>Net</th>
+                            <th>Transactions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="yearlyTable"></tbody>
+                </table>
+            </div>
+
+            <div class="card transactions-section">
+                <div class="section-header">
+                    <h3>📜 All Transactions</h3>
+                    <button class="export-btn" onclick="exportToCSV()">📥 Export to CSV</button>
+                </div>
+                <div class="transaction-table">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Amount</th>
+                                <th>Memo</th>
+                            </tr>
+                        </thead>
+                        <tbody id="transactionsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card error" id="error" style="display: none;"></div>
+    </div>
+
+    <script>
+        // Set default dates
+        const today = new Date();
+        const startOfYear = new Date(today.getFullYear(), 0, 1);
+        document.getElementById('startDate').value = startOfYear.toISOString().split('T')[0];
+        document.getElementById('endDate').value = today.toISOString().split('T')[0];
+
+        document.getElementById('queryForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('username').value.trim().replace('@', '');
+            const startDate = document.getElementById('startDate').value;
+            const endDate = document.getElementById('endDate').value;
+            const currency = document.getElementById('currency').value;
+
+            // Show loading, hide results and error
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('loadingText').textContent = 'Connecting to Hive blockchain...';
+            document.getElementById('progressStats').style.display = 'none';
+            document.getElementById('results').classList.remove('show');
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('submitBtn').disabled = true;
+
+            try {
+                // Use Server-Sent Events for real-time progress
+                const params = new URLSearchParams({ username, startDate, endDate, currency });
+                const eventSource = new EventSource(`/api/wallet-history-stream?${params}`);
+                
+                eventSource.onmessage = (event) => {
+                    const data = JSON.parse(event.data);
+                    
+                    if (data.type === 'progress') {
+                        document.getElementById('loadingText').textContent = 'Scanning blockchain history...';
+                        document.getElementById('progressStats').style.display = 'block';
+                        document.getElementById('opsScanned').textContent = data.operationsScanned.toLocaleString();
+                        document.getElementById('txFound').textContent = data.transfersFound.toLocaleString();
+                    } else if (data.type === 'result') {
+                        eventSource.close();
+                        displayResults(data);
+                        document.getElementById('loading').style.display = 'none';
+                        document.getElementById('submitBtn').disabled = false;
+                    } else if (data.type === 'error' || data.error) {
+                        eventSource.close();
+                        throw new Error(data.error);
+                    }
+                };
+
+                eventSource.onerror = () => {
+                    eventSource.close();
+                    document.getElementById('loading').style.display = 'none';
+                    document.getElementById('submitBtn').disabled = false;
+                    document.getElementById('error').textContent = 'Connection lost. Please try again.';
+                    document.getElementById('error').style.display = 'block';
+                };
+
+            } catch (error) {
+                document.getElementById('error').textContent = error.message;
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+
+        // Store current results for export
+        let currentResults = null;
+
+        function displayResults(data) {
+            const { username, currency, dateRange, totals, transfers } = data;
+            
+            // Store for export
+            currentResults = data;
+
+            // Update summary
+            document.getElementById('resultUsername').textContent = `@${username} (${currency})`;
+            document.getElementById('resultDateRange').textContent = 
+                `From ${new Date(dateRange.start).toLocaleDateString()} to ${new Date(dateRange.end).toLocaleDateString()}`;
+
+            document.getElementById('totalInflow').textContent = `${totals.totalInflow.toLocaleString()} ${currency}`;
+            document.getElementById('totalOutflow').textContent = `${totals.totalOutflow.toLocaleString()} ${currency}`;
+            document.getElementById('netFlow').textContent = `${totals.netFlow.toLocaleString()} ${currency}`;
+            document.getElementById('txCount').textContent = totals.transactionCount;
+
+            // Only show yearly breakdown if data spans multiple years
+            const years = Object.keys(totals.yearly).sort((a, b) => b - a);
+            const yearlySection = document.getElementById('yearlySection');
+            const yearlyTable = document.getElementById('yearlyTable');
+            yearlyTable.innerHTML = '';
+
+            if (years.length > 1) {
+                yearlySection.style.display = 'block';
+                for (const year of years) {
+                    const y = totals.yearly[year];
+                    const row = document.createElement('tr');
+                    row.innerHTML = `
+                        <td><strong>${year}</strong></td>
+                        <td class="positive">+${y.inflow.toLocaleString()} ${currency}</td>
+                        <td class="negative">-${y.outflow.toLocaleString()} ${currency}</td>
+                        <td class="${y.net >= 0 ? 'positive' : 'negative'}">${y.net.toLocaleString()} ${currency}</td>
+                        <td>${y.count}</td>
+                    `;
+                    yearlyTable.appendChild(row);
+                }
+            } else {
+                yearlySection.style.display = 'none';
+            }
+
+            // Transactions table
+            const transactionsTable = document.getElementById('transactionsTable');
+            transactionsTable.innerHTML = '';
+
+            for (const tx of transfers) {
+                const row = document.createElement('tr');
+                const date = new Date(tx.timestamp);
+                row.innerHTML = `
+                    <td>${date.toLocaleDateString()} ${date.toLocaleTimeString()}</td>
+                    <td><span class="tag ${tx.type}">${tx.type}</span></td>
+                    <td>@${tx.from}</td>
+                    <td>@${tx.to}</td>
+                    <td class="${tx.type === 'inflow' ? 'positive' : 'negative'}">
+                        ${tx.type === 'inflow' ? '+' : '-'}${tx.amount} ${currency}
+                    </td>
+                    <td class="memo" title="${tx.memo || ''}">${tx.memo || '-'}</td>
+                `;
+                transactionsTable.appendChild(row);
+            }
+
+            document.getElementById('results').classList.add('show');
+        }
+
+        function exportToCSV() {
+            if (!currentResults || !currentResults.transfers.length) {
+                alert('No data to export');
+                return;
+            }
+
+            const { username, currency, transfers } = currentResults;
+            
+            // CSV header
+            const headers = ['Date', 'Time', 'Type', 'From', 'To', 'Amount', 'Currency', 'Memo'];
+            
+            // CSV rows
+            const rows = transfers.map(tx => {
+                const date = new Date(tx.timestamp);
+                // Escape memo for CSV (handle commas, quotes, newlines)
+                const memo = tx.memo ? `"${tx.memo.replace(/"/g, '""').replace(/\n/g, ' ')}"` : '';
+                return [
+                    date.toLocaleDateString(),
+                    date.toLocaleTimeString(),
+                    tx.type,
+                    tx.from,
+                    tx.to,
+                    tx.amount,
+                    currency,
+                    memo
+                ].join(',');
+            });
+
+            // Combine header and rows
+            const csv = [headers.join(','), ...rows].join('\n');
+            
+            // Create and download file
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `hive-wallet-${username}-${currency}-${new Date().toISOString().split('T')[0]}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+
+    <footer>
+        Built with ❤️ by <a href="https://hive.blog/@meno" target="_blank">@meno</a>
+    </footer>
+</body>
+</html>
